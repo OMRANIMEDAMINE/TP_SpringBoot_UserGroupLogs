@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // Erreurs "métier" lancées avec new ResponseStatusException(STATUS, "message")
-    // (404 introuvable, 409 doublon, 401 mauvais mot de passe / token manquant...)
+    // (404 introuvable, 409 doublon...)
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<MyApiResponse<Void>> handleStatus(ResponseStatusException ex) {
         String reason = ex.getReason() != null ? ex.getReason() : "Erreur";

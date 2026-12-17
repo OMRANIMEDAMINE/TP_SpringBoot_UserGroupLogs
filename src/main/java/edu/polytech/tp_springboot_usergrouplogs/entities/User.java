@@ -2,7 +2,6 @@ package edu.polytech.tp_springboot_usergrouplogs.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -34,13 +33,6 @@ public class User {
     @Email(message = "l'email n'est pas valide")
     private String email;
 
-    // Mot de passe HACHÉ avec BCrypt (jamais en clair dans la base).
-    // WRITE_ONLY : on peut l'envoyer dans un JSON, mais il n'est JAMAIS renvoyé dans les réponses.
-    @Schema(description = "Mot de passe (stocké haché, jamais renvoyé)", example = "secret123",
-            accessMode = Schema.AccessMode.WRITE_ONLY)
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String password;
-
     // Un user (1) a plusieurs logs (*). "mappedBy" : la clé étrangère est dans Logs.user
     // @JsonIgnore évite une boucle infinie User -> logs -> user -> logs...
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -68,14 +60,6 @@ public class User {
 
     public void setGroupes(List<Groupe> groupes) {
         this.groupes = groupes;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public Integer getId() {

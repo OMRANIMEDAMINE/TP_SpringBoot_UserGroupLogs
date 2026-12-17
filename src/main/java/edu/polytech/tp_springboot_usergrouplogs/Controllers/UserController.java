@@ -1,6 +1,5 @@
 package edu.polytech.tp_springboot_usergrouplogs.Controllers;
 import edu.polytech.tp_springboot_usergrouplogs.DTO.MyApiResponse;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import edu.polytech.tp_springboot_usergrouplogs.Repository.UserRepository;
 import edu.polytech.tp_springboot_usergrouplogs.entities.Groupe;
 import edu.polytech.tp_springboot_usergrouplogs.entities.User;
@@ -30,9 +29,6 @@ public class UserController {
 @Autowired
     public UserRepository userRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;   // BCrypt (défini dans security.SecurityConfig)
-
     // ---------------------------------------------------------------- CREATE
     @Operation(
             summary = "Create a user",
@@ -50,18 +46,13 @@ public class UserController {
                     required = true,
                     content = @Content(schema = @Schema(implementation = User.class),
                             examples = @ExampleObject(name = "New user",
-                                    value = "{\"name\": \"Amine Ben Salem\", \"email\": \"amine@test.com\", \"password\": \"secret123\"}")))
+                                    value = "{\"name\": \"Amine Ben Salem\", \"email\": \"amine@test.com\"}")))
             @Valid @RequestBody User user) {
         user.setId(null); // l'id est toujours généré par la base (sinon un id envoyé écraserait un user existant)
         user.setEmail(user.getEmail().trim());
         if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un utilisateur avec cet email existe déjà");
         }
-        // Le mot de passe est obligatoire, et on ne stocke JAMAIS la version en clair : on la hache.
-        if (user.getPassword() == null || user.getPassword().length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le mot de passe est obligatoire (6 caractères minimum)");
-        }
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
         userRepository.save(user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(MyApiResponse.success("User created successfully", user));
