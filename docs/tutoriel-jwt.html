@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutoriel JWT Spring Boot</title>
+<meta name="claude:search" content="Tutoriel en français, pas à pas, pour ajouter une authentification JWT à une API REST Spring Boot : Spring Security, BCrypt, filtre JWT, inscription et connexion. Chaque étape explique pourquoi, donne le code complet à copier et la façon de tester avec curl ou Swagger. Page de cours avec un schéma du parcours du token et des blocs de code.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#555,#b4b4ad);--plane:light-dark(#d8d8d4,#2b2b29);--code:light-dark(#f1f1ee,#232321);--line:light-dark(#111,#d8d8d4);--hi:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1000px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font-weight:500;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;max-width:16ch}
+.lead{font-size:17px;max-width:62ch;margin:0;color:var(--mute)}
+.lead b{color:var(--ink)}
+h2{font-weight:700;font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 14px}
+section.band:nth-of-type(even){background:var(--plane)}
+section.band:nth-of-type(even) .code pre{background:var(--bg)}
+p,li{max-width:72ch}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}
+a{color:inherit;text-underline-offset:3px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1000px;margin:0 auto;padding:6px max(5vw,16px);overflow-x:auto}
+nav a{flex:none;padding:10px 12px;text-decoration:none;font-size:14px;border-radius:4px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+.fig{margin:0;padding-block:8px 28px}
+.fig svg{width:100%;height:auto;max-height:58vh;display:block;color:var(--ink)}
+.fig figcaption{color:var(--mute);font-size:15px;max-width:70ch}
+.box rect{fill:var(--bg);stroke:currentColor;stroke-width:2}
+.box .t{font:700 17px "Hanken Grotesk",sans-serif;text-anchor:middle;fill:currentColor}
+.box .s{font:13px "Hanken Grotesk",sans-serif;text-anchor:middle;fill:currentColor;opacity:.75}
+.plane{fill:var(--plane)}
+.pl{font:13px "Hanken Grotesk",sans-serif;fill:currentColor;opacity:.8}
+.ln{fill:none;stroke:currentColor;stroke-width:2;marker-end:url(#ar)}
+.a{font:600 13px "Hanken Grotesk",sans-serif;text-anchor:middle;fill:currentColor}
+.tok rect{fill:var(--hi);stroke:#111;stroke-width:1.5}
+.tok text{font:700 14px "Hanken Grotesk",sans-serif;text-anchor:middle;fill:#111}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
+.plan div{border:2px solid var(--line);padding:14px 16px}
+.plan b{display:block;font-size:20px}
+.plan span{color:var(--mute);font-size:15px}
+.note{border-left:3px solid var(--line);padding-left:14px;color:var(--mute)}
+.code{margin:16px 0}
+.code .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.path{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.tag{font-size:13px;padding:1px 8px;border:1px solid var(--line);border-radius:99px}
+.tag.part{border-style:dashed}
+.copy{margin-left:auto;font:600 14px "Hanken Grotesk",sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:4px;padding:8px 14px;min-height:40px;cursor:pointer}
+.copy:focus-visible,nav a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+pre{margin:0;overflow-x:auto;background:var(--code);padding:14px 16px;font-size:13.5px;line-height:1.5}
+pre code{font-size:inherit;overflow-wrap:normal}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="in">
+<h1>Ajouter JWT à l'API, pas à pas</h1>
+<p class="lead">Vous partez de la branche <b>without_JWT</b>, où l'API est ouverte à tous. En 13 étapes, vous ajoutez l'inscription, la connexion et la protection des routes par token, exactement comme dans la branche <b>with_JWT_Version_basic</b>.</p>
+<figure class="fig"><svg viewBox="0 0 900 400" role="img" aria-label="Le client se connecte sur AuthController et reçoit un token signé par JwtService ; ensuite chaque requête porte ce token, que JwtAuthFilter vérifie avant de laisser passer vers les controllers, sinon 401.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<rect x="335" y="232" width="560" height="160" class="plane"/>
+<text x="880" y="380" text-anchor="end" class="pl">SecurityConfig : tout est protégé sauf login, register, Swagger</text>
+<g class="box"><rect x="15" y="150" width="150" height="84"/><text x="90" y="187" class="t">Client</text><text x="90" y="208" class="s">Angular, Postman</text></g>
+<g class="box"><rect x="360" y="22" width="210" height="72"/><text x="465" y="53" class="t">AuthController</text><text x="465" y="74" class="s">/login, /register</text></g>
+<g class="box"><rect x="680" y="22" width="200" height="72"/><text x="780" y="53" class="t">JwtService</text><text x="780" y="74" class="s">signe et vérifie</text></g>
+<g class="box"><rect x="360" y="262" width="210" height="72"/><text x="465" y="293" class="t">JwtAuthFilter</text><text x="465" y="314" class="s">lit Authorization</text></g>
+<g class="box"><rect x="680" y="262" width="200" height="72"/><text x="780" y="293" class="t">Controllers</text><text x="780" y="314" class="s">routes protégées</text></g>
+<polyline points="70,150 70,40 358,40" class="ln"/><text x="214" y="32" class="a">1. email + mot de passe</text>
+<line x1="570" y1="58" x2="678" y2="58" class="ln"/><text x="624" y="50" class="a">2. signe</text>
+<polyline points="360,80 115,80 115,148" class="ln"/>
+<g class="tok"><rect x="160" y="94" width="150" height="30" rx="15"/><text x="235" y="114">3. token JWT</text></g>
+<polyline points="70,234 70,298 358,298" class="ln"/><text x="214" y="290" class="a">4. Bearer token</text>
+<polyline points="520,262 520,180 780,180 780,96" class="ln"/><text x="650" y="172" class="a">5. vérifie</text>
+<line x1="570" y1="298" x2="678" y2="298" class="ln"/><text x="624" y="290" class="a">6. OK</text>
+<line x1="465" y1="334" x2="465" y2="356" class="ln"/><text x="475" y="368" class="a" text-anchor="start">sinon 401</text>
+</svg><figcaption>Le login donne un token signé. Ensuite, chaque requête le renvoie dans l'en-tête <code>Authorization</code>, et le filtre le vérifie avant le controller.</figcaption></figure>
+</div></header>
+<nav aria-label="Étapes"><div class="scroll"><a href="#avant">Avant de commencer</a><a href="#deps">Ajouter les bibliothèques</a><a href="#cle">Choisir une clé secrète</a><a href="#user">Donner un mot de passe aux utilisateurs</a><a href="#repo">Chercher un utilisateur par email</a><a href="#cors">Créer le package security et y déplacer le CORS</a><a href="#service">JwtService : fabriquer et vérifier les tokens</a><a href="#filtre">JwtAuthFilter : lire le token à chaque requête</a><a href="#config">SecurityConfig : les règles d'accès</a><a href="#dto">Les DTO : ce que le client envoie et reçoit</a><a href="#auth">AuthController : inscription, connexion, profil</a><a href="#hash">Hacher le mot de passe quand on crée un user</a><a href="#swagger">Le bouton Authorize dans Swagger</a><a href="#tester">Tester</a><a href="#erreurs">Erreurs fréquentes</a></div></nav>
+<section class="band" id="avant"><div class="in"><h2>Avant de commencer</h2>
+<p>Partez de la branche <code>without_JWT</code> : l'API fonctionne, mais tout le monde peut tout faire, sans compte. À la fin de ce tutoriel, votre code sera identique à la branche <code>with_JWT_Version_basic</code>.</p>
+<div class="code"><div class="bar"><span class="path">terminal</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>git checkout without_JWT</code></pre></div>
+<p>Il vous faut PostgreSQL démarré, l'API qui tourne sur le port 8081, et <code>curl</code> ou Postman pour tester.</p>
+<div class="plan"><div><b>9 fichiers à créer</b><span>dans un nouveau package <code>security</code></span></div><div><b>6 fichiers à modifier</b><span>pom.xml, application.properties, User, UserRepository, UserController, OpenApiConfig</span></div><div><b>1 fichier à supprimer</b><span>Config/CorsConfig.java</span></div></div>
+</div></section><section class="band" id="deps"><div class="in"><h2>Étape 1 · Ajouter les bibliothèques</h2>
+<p><b>Pourquoi :</b> <i>Spring Security</i> fournit les filtres et BCrypt (le hachage des mots de passe). <i>JJWT</i> sait fabriquer et vérifier les tokens JWT.</p>
+<p><b>Faites :</b> dans <code>pom.xml</code>, ajoutez ces dépendances dans <code>&lt;dependencies&gt;</code>, puis rechargez Maven (IntelliJ : <i>Reload All Maven Projects</i>).</p>
+<div class="code"><div class="bar"><span class="path">pom.xml</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>&lt;!-- Sécurité : Spring Security (filtres, BCrypt) + JJWT (création/lecture des tokens JWT) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-security&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+    &lt;artifactId&gt;jjwt-api&lt;/artifactId&gt;
+    &lt;version&gt;0.12.6&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+    &lt;artifactId&gt;jjwt-impl&lt;/artifactId&gt;
+    &lt;version&gt;0.12.6&lt;/version&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+    &lt;artifactId&gt;jjwt-jackson&lt;/artifactId&gt;
+    &lt;version&gt;0.12.6&lt;/version&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre></div>
+<p class="note">Si vous relancez l'API maintenant, <b>toutes</b> les routes répondent 401 et Spring affiche un mot de passe généré dans la console. C'est normal : Spring Security bloque tout par défaut. On règle ça à l'étape 8.</p>
+</div></section><section class="band" id="cle"><div class="in"><h2>Étape 2 · Choisir une clé secrète</h2>
+<p><b>Pourquoi :</b> le serveur <i>signe</i> chaque token avec cette clé. Sans la clé, personne ne peut fabriquer un faux token. Elle doit faire au moins 256 bits, encodée en Base64.</p>
+<p><b>Faites :</b> générez votre propre clé, puis ajoutez ces lignes à la fin de <code>application.properties</code> en remplaçant la clé d'exemple.</p>
+<div class="code"><div class="bar"><span class="path">terminal</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>openssl rand -base64 48</code></pre></div>
+<div class="code"><div class="bar"><span class="path">src/main/resources/application.properties</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code># JWT : clé secrète (Base64, 256 bits minimum) et durée de validité du token (24 h)
+# En production, on fournit la clé par la variable d&#x27;environnement JWT_SECRET (la valeur après &quot;:&quot; sert en local)
+app.jwt.secret=${JWT_SECRET:8Yq/2G+zb/soKUkp1Hh8hMCbV1FlaxltQ0H+cctqSu1o3MK6nGixNOUEZzGkyV2D}
+app.jwt.expiration-ms=86400000</code></pre></div>
+<p class="note">Ne mettez jamais la vraie clé de production dans Git : en production on la donne par la variable d'environnement <code>JWT_SECRET</code>.</p>
+</div></section><section class="band" id="user"><div class="in"><h2>Étape 3 · Donner un mot de passe aux utilisateurs</h2>
+<p><b>Pourquoi :</b> pour se connecter, il faut un mot de passe. On le stocke <i>haché</i> (jamais en clair), et <code>WRITE_ONLY</code> empêche qu'il soit renvoyé dans les réponses JSON.</p>
+<p><b>Faites :</b> dans <code>entities/User.java</code>, ajoutez l'import, le champ (sous <code>email</code>) et ses getter/setter.</p>
+<div class="code"><div class="bar"><span class="path">entities/User.java · import</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>import com.fasterxml.jackson.annotation.JsonProperty;</code></pre></div>
+<div class="code"><div class="bar"><span class="path">entities/User.java · champ, sous email</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>    // Mot de passe HACHÉ avec BCrypt (jamais en clair dans la base).
+    // WRITE_ONLY : on peut l&#x27;envoyer dans un JSON, mais il n&#x27;est JAMAIS renvoyé dans les réponses.
+    @Schema(description = &quot;Mot de passe (stocké haché, jamais renvoyé)&quot;, example = &quot;secret123&quot;,
+            accessMode = Schema.AccessMode.WRITE_ONLY)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String password;</code></pre></div>
+<div class="code"><div class="bar"><span class="path">entities/User.java · getter et setter</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }</code></pre></div>
+<p class="note">Hibernate ajoute tout seul la colonne <code>password</code> (<code>ddl-auto=update</code>). Les utilisateurs déjà en base auront un mot de passe vide et ne pourront pas se connecter : créez-en de nouveaux avec <code>/users/register</code>.</p>
+</div></section><section class="band" id="repo"><div class="in"><h2>Étape 4 · Chercher un utilisateur par email</h2>
+<p><b>Pourquoi :</b> au login, on retrouve l'utilisateur par son email, sans tenir compte des majuscules. Spring Data écrit la requête SQL à partir du nom de la méthode.</p>
+<p><b>Faites :</b> dans <code>Repository/UserRepository.java</code> :</p>
+<div class="code"><div class="bar"><span class="path">Repository/UserRepository.java</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>import java.util.Optional;
+
+    // (dans l&#x27;interface, sous existsByEmailIgnoreCase)
+    Optional&lt;User&gt; findFirstByEmailIgnoreCase(String email);</code></pre></div>
+</div></section><section class="band" id="cors"><div class="in"><h2>Étape 5 · Créer le package security et y déplacer le CORS</h2>
+<p><b>Pourquoi :</b> avec Spring Security, les filtres de sécurité passent <i>avant</i> Spring MVC. Le CORS doit donc être donné à Spring Security sous forme de bean <code>CorsConfigurationSource</code>, sinon le navigateur (Angular) est bloqué. On autorise aussi l'en-tête <code>Authorization</code>, qui transporte le token.</p>
+<p><b>Faites :</b></p>
+<ol><li>Créez le package <code>edu.polytech.tp_springboot_usergrouplogs.security</code>. Tous les fichiers suivants vont dedans.</li><li>Supprimez <code>Config/CorsConfig.java</code>.</li><li>Créez <code>security/CorsConfig.java</code> :</li></ol>
+<div class="code"><div class="bar"><span class="path">security/CorsConfig.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/CorsConfig.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+// CORS : le navigateur bloque par défaut les appels d&#x27;un site (Angular, port 4200)
+// vers un autre site (l&#x27;API, port 8081). Ici on autorise explicitement le front.
+// Depuis l&#x27;ajout de Spring Security, la config CORS est un bean lu par SecurityConfig (.cors(...)).
+// Les requêtes &quot;preflight&quot; OPTIONS du navigateur sont gérées automatiquement par Spring.
+@Configuration
+public class CorsConfig {
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(&quot;http://localhost:4200&quot;, &quot;http://127.0.0.1:4200&quot;)); // le front Angular
+        config.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;));
+        config.setAllowedHeaders(List.of(&quot;Authorization&quot;, &quot;Content-Type&quot;));   // le token JWT + le JSON
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration(&quot;/**&quot;, config);                       // toutes les routes de l&#x27;API
+        return source;
+    }
+}</code></pre></div>
+</div></section><section class="band" id="service"><div class="in"><h2>Étape 6 · JwtService : fabriquer et vérifier les tokens</h2>
+<p><b>Pourquoi :</b> un JWT ressemble à <code>xxxxx.yyyyy.zzzzz</code> : un en-tête, un contenu (l'id de l'utilisateur, son email, la date d'expiration) et une signature faite avec la clé secrète. Cette classe fait deux choses : <code>generateToken</code> au login, <code>extractUserId</code> à chaque requête.</p>
+<div class="code"><div class="bar"><span class="path">security/JwtService.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/JwtService.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+
+/**
+ * Fabrique et vérifie les tokens JWT.
+ * Un JWT = un &quot;badge&quot; signé : header.payload.signature
+ * - payload : qui est l&#x27;utilisateur (subject = son id, + son email) et jusqu&#x27;à quand le badge est valable
+ * - signature : calculée avec la clé secrète du serveur → impossible à falsifier sans la clé
+ */
+@Service
+public class JwtService {
+
+    private final SecretKey key;
+    private final long expirationMs;
+
+    public JwtService(@Value(&quot;${app.jwt.secret}&quot;) String secret,
+                      @Value(&quot;${app.jwt.expiration-ms}&quot;) long expirationMs) {
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        this.expirationMs = expirationMs;
+    }
+
+    /** Crée un token pour cet utilisateur (valable expirationMs millisecondes). */
+    public String generateToken(Integer userId, String email) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(String.valueOf(userId))   // l&#x27;id ne change jamais (l&#x27;email peut changer)
+                .claim(&quot;email&quot;, email)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    /** Renvoie l&#x27;id de l&#x27;utilisateur contenu dans le token, ou null si le token est faux ou expiré. */
+    public String extractUserId(String token) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            return claims.getSubject();
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+}</code></pre></div>
+<p class="note">Collez un token sur <a href="https://jwt.io">jwt.io</a> pour voir son contenu : il est lisible par tous, mais impossible à modifier sans la clé. Ne mettez donc jamais de secret dedans.</p>
+</div></section><section class="band" id="filtre"><div class="in"><h2>Étape 7 · JwtAuthFilter : lire le token à chaque requête</h2>
+<p><b>Pourquoi :</b> ce filtre passe avant chaque controller. Il lit l'en-tête <code>Authorization: Bearer &lt;token&gt;</code>. Si le token est bon, il dit à Spring « cette requête vient de l'utilisateur n°X ». Sinon il ne fait rien, et Spring Security refusera la requête.</p>
+<div class="code"><div class="bar"><span class="path">security/JwtAuthFilter.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/JwtAuthFilter.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * Filtre exécuté UNE fois par requête, avant les controllers.
+ * Il lit l&#x27;en-tête &quot;Authorization: Bearer &lt;token&gt;&quot;.
+ * Si le token est valide, il dit à Spring Security &quot;cette requête vient de l&#x27;utilisateur n°&lt;id&gt;&quot;.
+ * Sinon il ne fait rien : Spring Security refusera la requête (401) si la route est protégée.
+ */
+@Component
+public class JwtAuthFilter extends OncePerRequestFilter {
+
+    private final JwtService jwtService;
+
+    public JwtAuthFilter(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+        String header = request.getHeader(&quot;Authorization&quot;);
+        if (header != null &amp;&amp; header.startsWith(&quot;Bearer &quot;)) {
+            String userId = jwtService.extractUserId(header.substring(7));
+            if (userId != null) {
+                var auth = new UsernamePasswordAuthenticationToken(userId, null, List.of());
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            }
+        }
+        filterChain.doFilter(request, response);
+    }
+}</code></pre></div>
+</div></section><section class="band" id="config"><div class="in"><h2>Étape 8 · SecurityConfig : les règles d'accès</h2>
+<p><b>Pourquoi :</b> c'est ici qu'on décide qui a le droit de faire quoi.</p>
+<ul><li><b>Public</b> : <code>/users/login</code>, <code>/users/register</code>, Swagger et <code>/error</code>.</li><li><b>Tout le reste</b> exige un token valide, sinon 401 au même format JSON que les autres erreurs.</li><li><b>STATELESS</b> : pas de session côté serveur, c'est le token qui prouve qui on est. Donc pas besoin de protection CSRF.</li><li>Le bean <code>PasswordEncoder</code> (BCrypt) sert à hacher et vérifier les mots de passe.</li></ul>
+<div class="code"><div class="bar"><span class="path">security/SecurityConfig.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/SecurityConfig.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+
+/**
+ * Règles de sécurité de l&#x27;API :
+ * - /users/login, /users/register, Swagger et /error sont publics
+ * - tout le reste exige un token JWT valide (sinon 401)
+ * - pas de session côté serveur (STATELESS) : c&#x27;est le token qui prouve qui on est
+ */
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter,
+                                                   @Qualifier(&quot;handlerExceptionResolver&quot;) HandlerExceptionResolver resolver)
+            throws Exception {
+        http
+                .csrf(csrf -&gt; csrf.disable())              // inutile avec un token (pas de cookie de session)
+                .cors(Customizer.withDefaults())            // utilise le bean CorsConfigurationSource (CorsConfig)
+                .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -&gt; auth
+                        .requestMatchers(&quot;/users/login&quot;, &quot;/users/register&quot;, &quot;/error&quot;,
+                                &quot;/swagger-ui/**&quot;, &quot;/swagger-ui.html&quot;, &quot;/v3/api-docs/**&quot;).permitAll()
+                        .anyRequest().authenticated())
+                // Pas de token valide : on passe l&#x27;erreur à GlobalExceptionHandler,
+                // pour renvoyer le même JSON { status, message, errors } que les autres erreurs.
+                .exceptionHandling(e -&gt; e.authenticationEntryPoint((request, response, ex) -&gt;
+                        resolver.resolveException(request, response, null,
+                                new ResponseStatusException(HttpStatus.UNAUTHORIZED, &quot;Token manquant ou expiré&quot;))))
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+
+    /** BCrypt : transforme &quot;secret123&quot; en &quot;$2a$10$...&quot; (irréversible, avec un sel aléatoire). */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}</code></pre></div>
+</div></section><section class="band" id="dto"><div class="in"><h2>Étape 9 · Les DTO : ce que le client envoie et reçoit</h2>
+<p><b>Pourquoi :</b> un DTO contient <i>seulement</i> les champs d'une requête, avec leurs règles de validation (<code>@NotBlank</code>, <code>@Email</code>, <code>@Size</code>). Créez ces 4 classes dans <code>security</code>.</p>
+<table class="stack"><thead><tr><th>Classe</th><th>Sert à</th></tr></thead><tbody>
+<tr><td><code>UserAuthDTO</code></td><td>login : email + mot de passe</td></tr>
+<tr><td><code>RegisterDTO</code></td><td>inscription : nom + email + mot de passe (6 caractères min.)</td></tr>
+<tr><td><code>LoginResponse</code></td><td>réponse : le token + l'utilisateur</td></tr>
+<tr><td><code>ChangePasswordDTO</code></td><td>changement : mot de passe actuel + nouveau</td></tr></tbody></table>
+<div class="code"><div class="bar"><span class="path">security/UserAuthDTO.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/UserAuthDTO.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+// DTO = Data Transfer Object : un objet simple qui ne contient QUE les champs
+// envoyés par le client pour cette requête (pas d&#x27;id, pas de relations JPA).
+@Schema(description = &quot;Identifiants envoyés pour se connecter&quot;)
+public class UserAuthDTO {
+
+    @Schema(description = &quot;Email de l&#x27;utilisateur&quot;, example = &quot;amine@test.com&quot;)
+    @NotBlank(message = &quot;l&#x27;email est obligatoire&quot;)
+    @Email(message = &quot;l&#x27;email n&#x27;est pas valide&quot;)
+    private String email;
+
+    @Schema(description = &quot;Mot de passe&quot;, example = &quot;secret123&quot;)
+    @NotBlank(message = &quot;le mot de passe est obligatoire&quot;)
+    private String password;
+
+    public UserAuthDTO() {
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+}</code></pre></div>
+<div class="code"><div class="bar"><span class="path">security/RegisterDTO.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/RegisterDTO.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+// Données envoyées pour créer un compte (inscription publique).
+@Schema(description = &quot;Inscription d&#x27;un nouvel utilisateur&quot;)
+public class RegisterDTO {
+
+    @Schema(description = &quot;Nom de l&#x27;utilisateur&quot;, example = &quot;Amine&quot;)
+    @NotBlank(message = &quot;le nom est obligatoire&quot;)
+    private String name;
+
+    @Schema(description = &quot;Email de l&#x27;utilisateur&quot;, example = &quot;amine@test.com&quot;)
+    @NotBlank(message = &quot;l&#x27;email est obligatoire&quot;)
+    @Email(message = &quot;l&#x27;email n&#x27;est pas valide&quot;)
+    private String email;
+
+    @Schema(description = &quot;Mot de passe (6 caractères minimum)&quot;, example = &quot;secret123&quot;)
+    @NotBlank(message = &quot;le mot de passe est obligatoire&quot;)
+    @Size(min = 6, message = &quot;le mot de passe doit contenir au moins 6 caractères&quot;)
+    private String password;
+
+    public RegisterDTO() {
+    }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+}</code></pre></div>
+<div class="code"><div class="bar"><span class="path">security/LoginResponse.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/LoginResponse.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import edu.polytech.tp_springboot_usergrouplogs.entities.User;
+
+// Réponse du login : le token JWT + l&#x27;utilisateur connecté (sans son mot de passe).
+public class LoginResponse {
+
+    private final String token;
+    private final User user;
+
+    public LoginResponse(String token, User user) {
+        this.token = token;
+        this.user = user;
+    }
+
+    public String getToken() { return token; }
+    public User getUser() { return user; }
+}</code></pre></div>
+<div class="code"><div class="bar"><span class="path">security/ChangePasswordDTO.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/ChangePasswordDTO.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+@Schema(description = &quot;Changement de mot de passe&quot;)
+public class ChangePasswordDTO {
+
+    @Schema(description = &quot;Mot de passe actuel&quot;, example = &quot;secret123&quot;)
+    @NotBlank(message = &quot;le mot de passe actuel est obligatoire&quot;)
+    private String currentPassword;
+
+    @Schema(description = &quot;Nouveau mot de passe (6 caractères minimum)&quot;, example = &quot;nouveau123&quot;)
+    @NotBlank(message = &quot;le nouveau mot de passe est obligatoire&quot;)
+    @Size(min = 6, message = &quot;le nouveau mot de passe doit contenir au moins 6 caractères&quot;)
+    private String newPassword;
+
+    public ChangePasswordDTO() {
+    }
+
+    public String getCurrentPassword() { return currentPassword; }
+    public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
+    public String getNewPassword() { return newPassword; }
+    public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
+}</code></pre></div>
+</div></section><section class="band" id="auth"><div class="in"><h2>Étape 10 · AuthController : inscription, connexion, profil</h2>
+<p><b>Pourquoi :</b> c'est la porte d'entrée. Les URLs restent sous <code>/users</code> :</p>
+<table class="stack"><thead><tr><th>Route</th><th>Accès</th><th>Rôle</th></tr></thead><tbody>
+<tr><td><code>POST /users/register</code></td><td>public</td><td>crée le compte (mot de passe haché), renvoie un token</td></tr>
+<tr><td><code>POST /users/login</code></td><td>public</td><td>vérifie le mot de passe avec BCrypt, renvoie un token</td></tr>
+<tr><td><code>GET /users/me</code></td><td>token</td><td>renvoie l'utilisateur du token</td></tr>
+<tr><td><code>PUT /users/{id}/password</code></td><td>token</td><td>change <i>son propre</i> mot de passe, sinon 403</td></tr></tbody></table>
+<p>Au login, on renvoie le même message pour « email inconnu » et « mauvais mot de passe » : ainsi on ne révèle pas quels emails existent.</p>
+<div class="code"><div class="bar"><span class="path">security/AuthController.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="security/AuthController.java">package edu.polytech.tp_springboot_usergrouplogs.security;
+
+import edu.polytech.tp_springboot_usergrouplogs.DTO.MyApiResponse;
+import edu.polytech.tp_springboot_usergrouplogs.Repository.UserRepository;
+import edu.polytech.tp_springboot_usergrouplogs.entities.User;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Tout ce qui concerne l&#x27;authentification : inscription, connexion (JWT),
+ * utilisateur connecté et changement de mot de passe.
+ * Les URLs restent sous /users (/users/register, /users/login, /users/me, /users/{id}/password).
+ */
+@Tag(name = &quot;Authentification&quot;, description = &quot;Inscription, connexion (JWT), utilisateur connecté, mot de passe&quot;)
+@RestController
+@RequestMapping(&quot;/users&quot;)
+public class AuthController {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;   // BCrypt (défini dans SecurityConfig)
+    private final JwtService jwtService;
+
+    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
+
+    // POST /users/register   Body JSON : { &quot;name&quot;: &quot;Amine&quot;, &quot;email&quot;: &quot;amine@test.com&quot;, &quot;password&quot;: &quot;secret123&quot; }
+    // Route PUBLIQUE : crée le compte (mot de passe haché) et renvoie directement un token JWT.
+    @Operation(summary = &quot;S&#x27;inscrire&quot;,
+            description = &quot;Crée un nouveau compte et renvoie un token JWT (l&#x27;utilisateur est connecté directement).&quot;)
+    @ApiResponses({
+            @ApiResponse(responseCode = &quot;201&quot;, description = &quot;Compte créé : token + utilisateur&quot;),
+            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Champs manquants ou invalides&quot;, content = @Content),
+            @ApiResponse(responseCode = &quot;409&quot;, description = &quot;Email déjà utilisé&quot;, content = @Content)
+    })
+    @PostMapping(&quot;/register&quot;)
+    public ResponseEntity&lt;MyApiResponse&lt;LoginResponse&gt;&gt; register(@Valid @RequestBody RegisterDTO dto) {
+        String email = dto.getEmail().trim();
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Un utilisateur avec cet email existe déjà&quot;);
+        }
+        User user = new User();
+        user.setName(dto.getName().trim());
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        userRepository.save(user);
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(MyApiResponse.success(&quot;Inscription réussie&quot;, new LoginResponse(token, user)));
+    }
+
+    // POST /users/login   Body JSON : { &quot;email&quot;: &quot;amine@test.com&quot;, &quot;password&quot;: &quot;secret123&quot; }
+    // On cherche l&#x27;utilisateur par email, on compare le mot de passe avec le hash BCrypt,
+    // et si c&#x27;est bon on renvoie un token JWT + l&#x27;utilisateur.
+    // Même message d&#x27;erreur pour &quot;email inconnu&quot; et &quot;mauvais mot de passe&quot; : on ne révèle pas quels emails existent.
+    @Operation(summary = &quot;Se connecter&quot;,
+            description = &quot;Vérifie l&#x27;email et le mot de passe (BCrypt) et renvoie un token JWT.&quot;)
+    @ApiResponses({
+            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Connexion réussie : token + utilisateur&quot;),
+            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Email ou mot de passe manquant / invalide&quot;, content = @Content),
+            @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Email inconnu ou mot de passe incorrect&quot;, content = @Content)
+    })
+    @PostMapping(&quot;/login&quot;)
+    public MyApiResponse&lt;LoginResponse&gt; login(@Valid @RequestBody UserAuthDTO auth) {
+        User user = userRepository.findFirstByEmailIgnoreCase(auth.getEmail().trim())
+                .filter(u -&gt; passwordEncoder.matches(auth.getPassword(), u.getPassword()))
+                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.UNAUTHORIZED, &quot;Email ou mot de passe incorrect&quot;));
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail());
+        return MyApiResponse.success(&quot;Connexion réussie&quot;, new LoginResponse(token, user));
+    }
+
+    // GET /users/me : l&#x27;utilisateur à qui appartient le token
+    @Operation(summary = &quot;Utilisateur connecté&quot;, description = &quot;Renvoie l&#x27;utilisateur correspondant au token JWT envoyé.&quot;)
+    @GetMapping(&quot;/me&quot;)
+    public User me(Authentication authentication) {
+        Integer userId = Integer.valueOf(authentication.getName()); // id rempli par JwtAuthFilter
+        return findUser(userId);
+    }
+
+    // PUT /users/2/password   Body JSON : { &quot;currentPassword&quot;: &quot;secret123&quot;, &quot;newPassword&quot;: &quot;nouveau123&quot; }
+    @Operation(summary = &quot;Changer son mot de passe&quot;,
+            description = &quot;Seul l&#x27;utilisateur connecté peut changer SON mot de passe, en donnant l&#x27;actuel.&quot;)
+    @ApiResponses({
+            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Mot de passe modifié&quot;),
+            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Mot de passe actuel incorrect ou nouveau trop court&quot;, content = @Content),
+            @ApiResponse(responseCode = &quot;403&quot;, description = &quot;Ce n&#x27;est pas votre compte&quot;, content = @Content)
+    })
+    @PutMapping(&quot;/{id}/password&quot;)
+    public MyApiResponse&lt;Void&gt; changePassword(@PathVariable Integer id,
+                                              @Valid @RequestBody ChangePasswordDTO dto,
+                                              Authentication authentication) {
+        if (!id.toString().equals(authentication.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Vous ne pouvez changer que votre propre mot de passe&quot;);
+        }
+        User user = findUser(id);
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Mot de passe actuel incorrect&quot;);
+        }
+        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        userRepository.save(user);
+        return MyApiResponse.success(&quot;Mot de passe modifié&quot;, null);
+    }
+
+    private User findUser(Integer id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User &quot; + id + &quot; introuvable&quot;));
+    }
+}</code></pre></div>
+</div></section><section class="band" id="hash"><div class="in"><h2>Étape 11 · Hacher le mot de passe quand on crée un user</h2>
+<p><b>Pourquoi :</b> <code>POST /users</code> crée aussi des utilisateurs. Il doit exiger un mot de passe et le hacher, comme l'inscription.</p>
+<p><b>Faites :</b> dans <code>Controllers/UserController.java</code>, ajoutez l'import et le champ, puis le bloc dans <code>addNewUser</code>, juste avant <code>userRepository.save(user);</code>.</p>
+<div class="code"><div class="bar"><span class="path">Controllers/UserController.java · import et champ</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>import org.springframework.security.crypto.password.PasswordEncoder;
+
+    // (dans la classe, sous userRepository)
+    @Autowired
+    private PasswordEncoder passwordEncoder;   // BCrypt (défini dans security.SecurityConfig)</code></pre></div>
+<div class="code"><div class="bar"><span class="path">Controllers/UserController.java · dans addNewUser, avant save</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>        // Le mot de passe est obligatoire, et on ne stocke JAMAIS la version en clair : on la hache.
+        if (user.getPassword() == null || user.getPassword().length() &lt; 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Le mot de passe est obligatoire (6 caractères minimum)&quot;);
+        }
+        user.setPassword(passwordEncoder.encode(user.getPassword()));</code></pre></div>
+<p>Vous pouvez aussi ajouter <code>, \"password\": \"secret123\"</code> dans l'exemple Swagger <code>@ExampleObject</code> de cette méthode.</p>
+</div></section><section class="band" id="swagger"><div class="in"><h2>Étape 12 · Le bouton Authorize dans Swagger</h2>
+<p><b>Pourquoi :</b> sans lui, Swagger ne peut plus appeler les routes protégées. Avec lui, on colle le token une fois et Swagger l'envoie à chaque appel.</p>
+<p><b>Faites :</b> remplacez <code>Config/OpenApiConfig.java</code> par :</p>
+<div class="code"><div class="bar"><span class="path">Config/OpenApiConfig.java</span><span class="tag">fichier complet</span><button type="button" class="copy">Copier</button></div><pre><code data-file="Config/OpenApiConfig.java">package edu.polytech.tp_springboot_usergrouplogs.Config;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.info.Contact;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@OpenAPIDefinition(
+        info = @Info(
+                title = &quot;My Application API&quot;,
+                version = &quot;1.0.0&quot;,
+                description = &quot;REST API Documentation&quot;,
+                contact = @Contact(
+                        name = &quot;Development Team at Polytech&quot;,
+                        email = &quot;contact@polytech.edu&quot;
+                )
+        ),
+        security = @SecurityRequirement(name = &quot;bearerAuth&quot;)
+)
+// Ajoute le bouton &quot;Authorize&quot; dans Swagger : on y colle le token reçu au login
+@SecurityScheme(name = &quot;bearerAuth&quot;, type = SecuritySchemeType.HTTP, scheme = &quot;bearer&quot;, bearerFormat = &quot;JWT&quot;)
+public class OpenApiConfig {
+
+}</code></pre></div>
+</div></section><section class="band" id="tester"><div class="in"><h2>Étape 13 · Tester</h2>
+<p>Relancez l'API, puis lancez ces commandes une par une :</p>
+<div class="code"><div class="bar"><span class="path">terminal</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code># 1) Sans token : refusé
+curl -i http://localhost:8081/users/
+
+# 2) S&#x27;inscrire : renvoie un token
+curl -X POST http://localhost:8081/users/register \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;Amine&quot;,&quot;email&quot;:&quot;amine@test.com&quot;,&quot;password&quot;:&quot;secret123&quot;}&#x27;
+
+# 3) Se connecter : renvoie un token (copiez la valeur de &quot;token&quot;)
+curl -X POST http://localhost:8081/users/login \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;email&quot;:&quot;amine@test.com&quot;,&quot;password&quot;:&quot;secret123&quot;}&#x27;
+
+# 4) Avec le token : accepté
+TOKEN=collez_ici_le_token
+curl http://localhost:8081/users/ -H &quot;Authorization: Bearer $TOKEN&quot;
+curl http://localhost:8081/users/me -H &quot;Authorization: Bearer $TOKEN&quot;
+
+# 5) Changer son mot de passe (remplacez 1 par votre id, visible dans /users/me)
+curl -X PUT http://localhost:8081/users/1/password \
+  -H &quot;Content-Type: application/json&quot; -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -d &#x27;{&quot;currentPassword&quot;:&quot;secret123&quot;,&quot;newPassword&quot;:&quot;nouveau123&quot;}&#x27;</code></pre></div>
+<table class="stack"><thead><tr><th>Test</th><th>Code attendu</th><th>Réponse</th></tr></thead><tbody>
+<tr><td>Sans token</td><td>401</td><td>Token manquant ou expiré</td></tr>
+<tr><td>Inscription</td><td>201</td><td>Inscription réussie + token</td></tr>
+<tr><td>Inscription, même email</td><td>409</td><td>Un utilisateur avec cet email existe déjà</td></tr>
+<tr><td>Login, mauvais mot de passe</td><td>401</td><td>Email ou mot de passe incorrect</td></tr>
+<tr><td>Avec le token</td><td>200</td><td>la liste des users</td></tr>
+<tr><td>Mot de passe d'un autre user</td><td>403</td><td>Vous ne pouvez changer que votre propre mot de passe</td></tr></tbody></table>
+<p><b>Dans Swagger</b> (<code>http://localhost:8081/swagger-ui.html</code>) : appelez <code>/users/login</code>, copiez le token, cliquez sur <b>Authorize</b>, collez-le (sans écrire <code>Bearer</code>), puis appelez les autres routes.</p>
+<p><b>Dans Angular</b>, envoyez l'en-tête à chaque requête : <code>Authorization: Bearer &lt;token&gt;</code>, en général avec un <i>HttpInterceptor</i>.</p>
+</div></section><section class="band" id="erreurs"><div class="in"><h2>Erreurs fréquentes</h2>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Cause et solution</th></tr></thead><tbody>
+<tr><td>Tout répond 401 après l'étape 1</td><td>Normal tant que <code>SecurityConfig</code> (étape 8) n'existe pas.</td></tr>
+<tr><td><code>WeakKeyException</code> au démarrage</td><td>Clé trop courte : générez-la avec <code>openssl rand -base64 48</code>.</td></tr>
+<tr><td><code>Illegal base64 character</code></td><td>La clé contient un caractère qui n'est pas du Base64 (espace, guillemet…).</td></tr>
+<tr><td>401 alors que le token est envoyé</td><td>Il manque <code>Bearer </code> avec l'espace, le token est mal copié, ou il a expiré (24 h) : reconnectez-vous.</td></tr>
+<tr><td>401 au login d'un ancien utilisateur</td><td>Il n'a pas de mot de passe en base : créez un compte avec <code>/users/register</code>.</td></tr>
+<tr><td>Angular bloqué par le CORS</td><td>Vérifiez l'étape 5 : l'ancien <code>Config/CorsConfig.java</code> doit être supprimé, et <code>Authorization</code> autorisé.</td></tr>
+<tr><td>Tous les tokens deviennent invalides</td><td>La clé a changé : chaque token est signé avec la clé du moment.</td></tr></tbody></table>
+</div></section>
+<footer class="band"><div class="in">Projet TP_SpringBoot_UserGroupLogs · Spring Boot 4.2, Spring Security, JJWT 0.12.6. Le code des étapes est celui de la branche with_JWT_Version_basic.</div></footer>
+<script>
+{
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const txt = b.closest('.code').querySelector('code').textContent;
+      try { await navigator.clipboard.writeText(txt); b.textContent = 'Copié'; }
+      catch (e) { b.textContent = 'Sélectionnez le code'; }
+      setTimeout(() => { b.textContent = 'Copier'; }, 1600);
+    });
+  }
+}
+</script>
+</body></html>
