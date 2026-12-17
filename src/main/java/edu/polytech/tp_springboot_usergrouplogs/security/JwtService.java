@@ -1,4 +1,4 @@
-package edu.polytech.tp_springboot_usergrouplogs.Security;
+package edu.polytech.tp_springboot_usergrouplogs.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

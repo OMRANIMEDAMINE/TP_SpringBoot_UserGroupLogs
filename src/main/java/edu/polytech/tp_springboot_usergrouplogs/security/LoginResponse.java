@@ -1,4 +1,4 @@
-package edu.polytech.tp_springboot_usergrouplogs.DTO;
+package edu.polytech.tp_springboot_usergrouplogs.security;
 
 import edu.polytech.tp_springboot_usergrouplogs.entities.User;
 

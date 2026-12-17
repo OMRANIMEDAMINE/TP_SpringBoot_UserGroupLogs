@@ -1,10 +1,8 @@
-package edu.polytech.tp_springboot_usergrouplogs.Config;
+package edu.polytech.tp_springboot_usergrouplogs.security;
 
-import edu.polytech.tp_springboot_usergrouplogs.Security.JwtAuthFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -29,7 +27,6 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())            // utilise le bean CorsConfigurationSource (CorsConfig)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/users/login", "/users/register", "/error",
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())

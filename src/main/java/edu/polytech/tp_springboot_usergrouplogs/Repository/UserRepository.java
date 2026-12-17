@@ -7,6 +7,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends CrudRepository<User, Integer> {
 
@@ -28,5 +29,6 @@ public interface UserRepository extends CrudRepository<User, Integer> {
     List<User> façon2(@Param("name") String name);
 
     boolean existsByEmailIgnoreCase(String email);
+    Optional<User> findFirstByEmailIgnoreCase(String email);
 
 }

@@ -1,12 +1,6 @@
 package edu.polytech.tp_springboot_usergrouplogs.Controllers;
-import edu.polytech.tp_springboot_usergrouplogs.DTO.ChangePasswordDTO;
-import edu.polytech.tp_springboot_usergrouplogs.DTO.LoginResponse;
 import edu.polytech.tp_springboot_usergrouplogs.DTO.MyApiResponse;
-import edu.polytech.tp_springboot_usergrouplogs.DTO.RegisterDTO;
-import edu.polytech.tp_springboot_usergrouplogs.Security.JwtService;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import edu.polytech.tp_springboot_usergrouplogs.DTO.UserAuthDTO;
 import edu.polytech.tp_springboot_usergrouplogs.Repository.UserRepository;
 import edu.polytech.tp_springboot_usergrouplogs.entities.Groupe;
 import edu.polytech.tp_springboot_usergrouplogs.entities.User;
@@ -37,24 +31,7 @@ public class UserController {
     public UserRepository userRepository;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;   // BCrypt (défini dans SecurityConfig)
-
-    @Autowired
-    private JwtService jwtService;
-
-   /* public UserController(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }*/
-
-
-    /*@PostMapping("/add") // Map ONLY POST Requests
-    public String addNewUser() {
-        User n = new User();
-        n.setName("Ben_salem");
-        n.setEmail("bensalem@gmail.com");
-        userRepository.save(n);
-        return "Saved";
-    }*/
+    private PasswordEncoder passwordEncoder;   // BCrypt (défini dans security.SecurityConfig)
 
     // ---------------------------------------------------------------- CREATE
     @Operation(
@@ -80,12 +57,11 @@ public class UserController {
         if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un utilisateur avec cet email existe déjà");
         }
-        // Si un mot de passe est fourni, on ne stocke JAMAIS la version en clair : on la hache.
-        if (user.getPassword() != null && !user.getPassword().isBlank()) {
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
-        } else {
-            user.setPassword(null); // il sera défini à sa première connexion
+        // Le mot de passe est obligatoire, et on ne stocke JAMAIS la version en clair : on la hache.
+        if (user.getPassword() == null || user.getPassword().length() < 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le mot de passe est obligatoire (6 caractères minimum)");
         }
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         userRepository.save(user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(MyApiResponse.success("User created successfully", user));
@@ -180,98 +156,6 @@ public class UserController {
     public long countUsers() {
         return userRepository.count();
     }
-
-    // POST /users/register   Body JSON : { "name": "Amine", "email": "amine@test.com", "password": "secret123" }
-    // Route PUBLIQUE : crée le compte (mot de passe haché) et renvoie directement un token JWT.
-    @Operation(summary = "S'inscrire",
-            description = "Crée un nouveau compte et renvoie un token JWT (l'utilisateur est connecté directement).")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Compte créé : token + utilisateur"),
-            @ApiResponse(responseCode = "400", description = "Champs manquants ou invalides", content = @Content),
-            @ApiResponse(responseCode = "409", description = "Email déjà utilisé", content = @Content)
-    })
-    @PostMapping("/register")
-    public ResponseEntity<MyApiResponse<LoginResponse>> register(@Valid @RequestBody RegisterDTO dto) {
-        String email = dto.getEmail().trim();
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Un utilisateur avec cet email existe déjà");
-        }
-        User user = new User();
-        user.setName(dto.getName().trim());
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        userRepository.save(user);
-
-        String token = jwtService.generateToken(user.getId(), user.getEmail());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(MyApiResponse.success("Inscription réussie", new LoginResponse(token, user)));
-    }
-
-    // POST /users/login   Body JSON : { "email": "amine@test.com", "password": "secret123" }
-    // 1) on cherche l'utilisateur par email
-    // 2) on compare le mot de passe envoyé avec le hash BCrypt stocké
-    // 3) si c'est bon, on renvoie un token JWT + l'utilisateur
-    @Operation(summary = "Se connecter",
-            description = "Vérifie l'email et le mot de passe (BCrypt) et renvoie un token JWT. "
-                    + "Si l'utilisateur n'a pas encore de mot de passe (ancien compte), "
-                    + "le mot de passe envoyé devient son mot de passe (première connexion).")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Connexion réussie : token + utilisateur"),
-            @ApiResponse(responseCode = "400", description = "Email ou mot de passe manquant / invalide", content = @Content),
-            @ApiResponse(responseCode = "401", description = "Email inconnu ou mot de passe incorrect", content = @Content)
-    })
-    @PostMapping("/login")
-    public MyApiResponse<LoginResponse> login(@Valid @RequestBody UserAuthDTO auth) {
-        List<User> users = userRepository.findByEmail(auth.getEmail());
-        if (users.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
-        }
-        User user = users.get(0);
-
-        if (user.getPassword() == null) {
-            // Ancien compte créé avant l'ajout des mots de passe : la 1re connexion définit le mot de passe.
-            user.setPassword(passwordEncoder.encode(auth.getPassword()));
-            userRepository.save(user);
-        } else if (!passwordEncoder.matches(auth.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
-        }
-
-        String token = jwtService.generateToken(user.getId(), user.getEmail());
-        return MyApiResponse.success("Connexion réussie", new LoginResponse(token, user));
-    }
-
-    // GET /users/me : l'utilisateur à qui appartient le token
-    @Operation(summary = "Utilisateur connecté", description = "Renvoie l'utilisateur correspondant au token JWT envoyé.")
-    @GetMapping("/me")
-    public User me(Authentication authentication) {
-        Integer userId = Integer.valueOf(authentication.getName()); // id rempli par JwtAuthFilter
-        return getUser(userId);
-    }
-
-    // PUT /users/2/password   Body JSON : { "currentPassword": "secret123", "newPassword": "nouveau123" }
-    @Operation(summary = "Changer son mot de passe",
-            description = "Seul l'utilisateur connecté peut changer SON mot de passe, en donnant l'actuel.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Mot de passe modifié"),
-            @ApiResponse(responseCode = "400", description = "Mot de passe actuel incorrect ou nouveau trop court", content = @Content),
-            @ApiResponse(responseCode = "403", description = "Ce n'est pas votre compte", content = @Content)
-    })
-    @PutMapping("/{id}/password")
-    public MyApiResponse<Void> changePassword(@PathVariable Integer id,
-                                              @Valid @RequestBody ChangePasswordDTO dto,
-                                              Authentication authentication) {
-        User user = getUser(id);
-        if (!user.getId().toString().equals(authentication.getName())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vous ne pouvez changer que votre propre mot de passe");
-        }
-        if (user.getPassword() != null && !passwordEncoder.matches(dto.getCurrentPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect");
-        }
-        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
-        userRepository.save(user);
-        return MyApiResponse.success("Mot de passe modifié", null);
-    }
-
 
     // @PathVariable
     // @ResponseBody means the returned String is the response, not a view name

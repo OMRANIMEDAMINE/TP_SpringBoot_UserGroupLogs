@@ -1,4 +1,4 @@
-package edu.polytech.tp_springboot_usergrouplogs.DTO;
+package edu.polytech.tp_springboot_usergrouplogs.security;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
