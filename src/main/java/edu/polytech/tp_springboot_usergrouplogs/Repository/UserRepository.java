@@ -7,10 +7,11 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends CrudRepository<User, Integer> {
 
-
+    Optional<User> findFirstByEmailIgnoreCase(String email);
 
     //Comment implementer une methode SQL personalisé ? SELECT
     // 3 façons :

@@ -61,7 +61,9 @@ footer{color:var(--mute);font-size:14px}
 <body>
 <header class="band"><div class="in">
 <h1>Ajouter JWT à l'API, pas à pas</h1>
+<!--
 <p class="lead">Vous partez de la branche <b>without_JWT</b>, où l'API est ouverte à tous. En 13 étapes, vous ajoutez l'inscription, la connexion et la protection des routes par token, exactement comme dans la branche <b>with_JWT_Version_basic</b>.</p>
+-->
 <figure class="fig"><svg viewBox="0 0 900 400" role="img" aria-label="Le client se connecte sur AuthController et reçoit un token signé par JwtService ; ensuite chaque requête porte ce token, que JwtAuthFilter vérifie avant de laisser passer vers les controllers, sinon 401.">
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
 <rect x="335" y="232" width="560" height="160" class="plane"/>
@@ -83,8 +85,8 @@ footer{color:var(--mute);font-size:14px}
 </div></header>
 <nav aria-label="Étapes"><div class="scroll"><a href="#avant">Avant de commencer</a><a href="#deps">Ajouter les bibliothèques</a><a href="#cle">Choisir une clé secrète</a><a href="#user">Donner un mot de passe aux utilisateurs</a><a href="#repo">Chercher un utilisateur par email</a><a href="#cors">Créer le package security et y déplacer le CORS</a><a href="#service">JwtService : fabriquer et vérifier les tokens</a><a href="#filtre">JwtAuthFilter : lire le token à chaque requête</a><a href="#config">SecurityConfig : les règles d'accès</a><a href="#dto">Les DTO : ce que le client envoie et reçoit</a><a href="#auth">AuthController : inscription, connexion, profil</a><a href="#hash">Hacher le mot de passe quand on crée un user</a><a href="#swagger">Le bouton Authorize dans Swagger</a><a href="#tester">Tester</a><a href="#erreurs">Erreurs fréquentes</a></div></nav>
 <section class="band" id="avant"><div class="in"><h2>Avant de commencer</h2>
-<p>Partez de la branche <code>without_JWT</code> : l'API fonctionne, mais tout le monde peut tout faire, sans compte. À la fin de ce tutoriel, votre code sera identique à la branche <code>with_JWT_Version_basic</code>.</p>
-<div class="code"><div class="bar"><span class="path">terminal</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>git checkout without_JWT</code></pre></div>
+<p>Partez de la branche <code>main</code> : l'API fonctionne, mais tout le monde peut tout faire, sans compte. À la fin de ce tutoriel, votre projet sera securisé.</p>
+<div class="code"><div class="bar"><span class="path">terminal</span><span class="tag part">extrait à ajouter</span><button type="button" class="copy">Copier</button></div><pre><code>git checkout main</code></pre></div>
 <p>Il vous faut PostgreSQL démarré, l'API qui tourne sur le port 8081, et <code>curl</code> ou Postman pour tester.</p>
 <div class="plan"><div><b>9 fichiers à créer</b><span>dans un nouveau package <code>security</code></span></div><div><b>6 fichiers à modifier</b><span>pom.xml, application.properties, User, UserRepository, UserController, OpenApiConfig</span></div><div><b>1 fichier à supprimer</b><span>Config/CorsConfig.java</span></div></div>
 </div></section><section class="band" id="deps"><div class="in"><h2>Étape 1 · Ajouter les bibliothèques</h2>
@@ -680,7 +682,7 @@ curl -X PUT http://localhost:8081/users/1/password \
 <tr><td>Angular bloqué par le CORS</td><td>Vérifiez l'étape 5 : l'ancien <code>Config/CorsConfig.java</code> doit être supprimé, et <code>Authorization</code> autorisé.</td></tr>
 <tr><td>Tous les tokens deviennent invalides</td><td>La clé a changé : chaque token est signé avec la clé du moment.</td></tr></tbody></table>
 </div></section>
-<footer class="band"><div class="in">Projet TP_SpringBoot_UserGroupLogs · Spring Boot 4.2, Spring Security, JJWT 0.12.6. Le code des étapes est celui de la branche with_JWT_Version_basic.</div></footer>
+<footer class="band"><div class="in">Projet TP_SpringBoot_UserGroupLogs · Spring Boot 4.2, Spring Security, JJWT 0.12.6. </div></footer>
 <script>
 {
   for (const b of document.querySelectorAll('.copy')) {

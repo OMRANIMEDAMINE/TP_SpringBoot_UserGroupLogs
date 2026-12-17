@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.http.HttpStatus;
@@ -26,9 +27,10 @@ import java.util.List;
 @RequestMapping("/users")
 
 public class UserController {
-@Autowired
+    @Autowired
     public UserRepository userRepository;
-
+    @Autowired
+    private PasswordEncoder passwordEncoder;   // BCrypt (défini dans security.SecurityConfig)
     // ---------------------------------------------------------------- CREATE
     @Operation(
             summary = "Create a user",
@@ -50,6 +52,14 @@ public class UserController {
             @Valid @RequestBody User user) {
         user.setId(null); // l'id est toujours généré par la base (sinon un id envoyé écraserait un user existant)
         user.setEmail(user.getEmail().trim());
+
+        // Le mot de passe est obligatoire, et on ne stocke JAMAIS la version en clair : on la hache.
+        if (user.getPassword() == null || user.getPassword().length() < 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le mot de passe est obligatoire (6 caractères minimum)");
+        }
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+
+
         if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un utilisateur avec cet email existe déjà");
         }
